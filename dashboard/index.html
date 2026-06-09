@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tulsi AI Predictor Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="light-theme">
+    <div class="glass-background"></div>
+    
+    <header class="navbar glass-panel">
+        <div class="logo">🌿 AyurPrep <span>AI</span></div>
+        <div class="header-right">
+            <button id="theme-toggle" class="theme-btn">🌙 Dark Mode</button>
+            <div class="status-indicator">
+                <div class="pulse-dot"></div>
+                System Online (Early Fusion Model)
+            </div>
+        </div>
+    </header>
+
+    <main class="dashboard-container">
+        <!-- LEFT COLUMN: IoT SENSORS & IMAGE -->
+        <section class="input-section">
+            <h2 class="section-title">Field Data Input</h2>
+            
+            <div class="card glass-panel upload-card">
+                <h3>Visual Inspection</h3>
+                <div class="upload-zone" id="upload-zone">
+                    <p>Drag & Drop NIR Image</p>
+                    <p class="subtext">or click to browse</p>
+                    <input type="file" id="image-input" accept="image/*" hidden>
+                    <img id="image-preview" src="" alt="Preview" hidden>
+                </div>
+            </div>
+
+            <div class="card glass-panel sensor-card">
+                <h3>IoT Sensor Telemetry</h3>
+                <form id="prediction-form">
+                    <div class="sensor-grid">
+                        <div class="input-group">
+                            <label>Air Temp (°C)</label>
+                            <input type="number" step="0.1" id="air_temp_c" value="25.5" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Humidity (%)</label>
+                            <input type="number" step="0.1" id="air_humidity_pct" value="60.0" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Light (Lux)</label>
+                            <input type="number" step="1" id="lux" value="45000" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Soil Moisture (%)</label>
+                            <input type="number" step="0.1" id="soil_moisture_pct" value="40.0" required>
+                        </div>
+                        <div class="input-group full-width">
+                            <label>Soil Temp (°C)</label>
+                            <input type="number" step="0.1" id="soil_temp_c" value="22.0" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="analyze-btn" id="analyze-btn">
+                        <span>Run AI Diagnosis</span>
+                        <div class="loader" id="loader" hidden></div>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN: AI PREDICTION RESULTS -->
+        <section class="results-section">
+            <h2 class="section-title">AI Diagnosis Engine</h2>
+            
+            <div class="card glass-panel result-card">
+                <div class="prediction-header">
+                    <h3>Primary Diagnosis</h3>
+                    <div class="diagnosis-badge" id="diagnosis-badge">Awaiting Data...</div>
+                </div>
+                
+                <div class="confidence-circle">
+                    <div class="circle-wrapper">
+                        <svg viewBox="0 0 36 36" class="circular-chart">
+                            <path class="circle-bg"
+                              d="M18 2.0845
+                                a 15.9155 15.9155 0 0 1 0 31.831
+                                a 15.9155 15.9155 0 0 1 0 -31.831"
+                            />
+                            <path class="circle" id="confidence-circle-path"
+                              stroke-dasharray="0, 100"
+                              d="M18 2.0845
+                                a 15.9155 15.9155 0 0 1 0 31.831
+                                a 15.9155 15.9155 0 0 1 0 -31.831"
+                            />
+                        </svg>
+                        <div class="percentage" id="confidence-text">--%</div>
+                    </div>
+                    <div class="confidence-label">Confidence</div>
+                </div>
+
+                <div class="detailed-stats">
+                    <h3>Probability Breakdown</h3>
+                    <div class="bar-chart" id="bar-chart">
+                        <!-- Bars injected via JS -->
+                        <div class="placeholder-text">Upload data to see probability matrix</div>
+                    </div>
+                </div>
+
+                <!-- NEW XAI SECTION -->
+                <div class="xai-section" id="xai-section" hidden>
+                    <h3 class="xai-title">Explainable AI (XAI) Analysis</h3>
+                    
+                    <div class="xai-card statistical">
+                        <h4>Layer 1: Statistical Attribution</h4>
+                        <p><strong>Primary Driver:</strong> <span id="xai-driver">...</span></p>
+                    </div>
+
+                    <div class="xai-card ayurvedic">
+                        <h4>Layer 2: Ayurvedic Rationale (Dravyaguna)</h4>
+                        <p id="xai-rationale">...</p>
+                    </div>
+
+                    <div class="xai-card recommendation">
+                        <h4>Actionable Recommendation</h4>
+                        <p id="xai-recommendation">...</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

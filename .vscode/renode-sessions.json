@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "activeSessionId": "b1ceac5e-facf-4c95-98cb-311a92d19d55",
+  "sessions": [
+    {
+      "id": "b1ceac5e-facf-4c95-98cb-311a92d19d55",
+      "name": "local-session",
+      "type": "local",
+      "renodePath": "renode",
+      "workspace": "${workspaceFolder}/sessions/local-session",
+      "buildCommand": "powershell -ExecutionPolicy Bypass -File .\\sessions\\local-session\\firmware\\build.ps1",
+      "scriptPath": "${workspaceFolder}/sessions/local-session/renode/platform.resc",
+      "firmwarePath": "${workspaceFolder}/sessions/local-session/build/firmware.elf",
+      "gdbPort": 3333,
+      "status": "error",
+      "updatedAt": 1780737852113,
+      "lastError": "GDB port is not ready (127.0.0.1:3333): connect ECONNREFUSED 127.0.0.1:3333"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+# Models and checkpoints
+*.pth
+*.pt
+__pycache__/
+
+# Dataset files
+dataset/*.db
+dataset/nir_images/
+raw_data/
+*.sqlite3
+
+# Python environments
+venv/
+.env
+.pytest_cache/
