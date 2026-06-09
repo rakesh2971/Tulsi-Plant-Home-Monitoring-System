@@ -155,29 +155,29 @@ def build_dataset():
             
             # Generate Sensor Data
             sensors = generate_sensor_data(stress_label)
-                
-                # Insert to DB
-                lux_q = 'good'
-                if sensors['lux'] > 8000: lux_q = 'high'
-                elif sensors['lux'] < 1000: lux_q = 'low'
-                
-                cursor.execute('''
-                    INSERT INTO sensor_logs (
-                        session_id, datetime_iso, unix_timestamp, air_temp_c, air_humidity_pct, 
-                        lux, soil_moisture_pct, soil_temp_c, sensor_ok, lux_quality_flag, 
-                        image_filename, growth_stage, stress_label, notes
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ''', (
-                    session_id, current_time.isoformat(), unix_ts,
-                    sensors['air_temp_c'], sensors['air_humidity_pct'], sensors['lux'],
-                    sensors['soil_moisture_pct'], sensors['soil_temp_c'], True, lux_q,
-                    img_filename, sensors['growth_stage'], sensors['stress_label'], 'Simulated Record'
-                ))
-                
-                total_images_processed = sum(class_counts.values())
-                if total_images_processed % 500 == 0:
-                    print(f"Processed {total_images_processed}/5000 records...")
-                    conn.commit()
+            
+            # Insert to DB
+            lux_q = 'good'
+            if sensors['lux'] > 8000: lux_q = 'high'
+            elif sensors['lux'] < 1000: lux_q = 'low'
+            
+            cursor.execute('''
+                INSERT INTO sensor_logs (
+                    session_id, datetime_iso, unix_timestamp, air_temp_c, air_humidity_pct, 
+                    lux, soil_moisture_pct, soil_temp_c, sensor_ok, lux_quality_flag, 
+                    image_filename, growth_stage, stress_label, notes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ''', (
+                session_id, current_time.isoformat(), unix_ts,
+                sensors['air_temp_c'], sensors['air_humidity_pct'], sensors['lux'],
+                sensors['soil_moisture_pct'], sensors['soil_temp_c'], True, lux_q,
+                img_filename, sensors['growth_stage'], sensors['stress_label'], 'Simulated Record'
+            ))
+            
+            total_images_processed = sum(class_counts.values())
+            if total_images_processed % 500 == 0:
+                print(f"Processed {total_images_processed}/5000 records...")
+                conn.commit()
                     
     conn.commit()
     conn.close()
