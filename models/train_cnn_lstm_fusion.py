@@ -35,7 +35,7 @@ SENSOR_COLS = ['air_temp_c', 'air_humidity_pct', 'lux', 'soil_moisture_pct', 'so
 # ── Dataset Loading ──────────────────────────────────────────
 def load_metadata():
     conn = sqlite3.connect(DB_PATH)
-    query = f"SELECT image_filename, stress_label, {', '.join(SENSOR_COLS)} FROM sensor_logs"
+    query = f"SELECT image_filename, stress_label, unix_timestamp, {', '.join(SENSOR_COLS)} FROM sensor_logs"
     df = pd.read_sql_query(query, conn)
     conn.close()
     
@@ -109,9 +109,12 @@ class MultimodalCNNLSTM(nn.Module):
         
         # Vision Branch (CNN)
         self.vision_model = models.efficientnet_b0(weights=models.EfficientNet_B0_Weights.DEFAULT)
-        # Freeze early layers
-        for param in list(self.vision_model.features.parameters())[:-3]:
-            param.requires_grad = False
+        # Fine-Tuning: Unfreeze the final convolutional blocks so it can learn pseudo-NIR features
+        for name, param in self.vision_model.named_parameters():
+            if name.startswith("features.7") or name.startswith("features.8"):
+                param.requires_grad = True
+            else:
+                param.requires_grad = False
             
         vision_out_features = self.vision_model.classifier[1].in_features
         self.vision_model.classifier = nn.Identity()
@@ -127,18 +130,18 @@ class MultimodalCNNLSTM(nn.Module):
         # Sensor BiLSTM
         self.sensor_lstm = nn.LSTM(
             input_size=num_sensors,
-            hidden_size=32,
+            hidden_size=64,  # Increased to capture richer temporal patterns
             num_layers=1,
             batch_first=True,
             bidirectional=True
         )
         
         # Fusion Classifier
-        combined_features = 128 + (32 * 2) # Image LSTM hidden + Sensor BiLSTM hidden
+        combined_features = 128 + (64 * 2) # Image LSTM hidden + Sensor BiLSTM hidden
         self.classifier = nn.Sequential(
             nn.Linear(combined_features, 128),
             nn.ReLU(),
-            nn.Dropout(0.4),
+            nn.Dropout(0.3), # Reduced from 0.6 - was crushing learning
             nn.Linear(128, num_classes)
         )
 
@@ -173,11 +176,18 @@ def train_model():
     print(f"[INFO] Loading dataset...")
     df, label_to_idx, idx_to_label = load_metadata()
     
-    # We must split by chunks to avoid sequence leakage, but for simplicity, we split the raw dataframe
-    train_df, val_df = train_test_split(df, test_size=0.2, stratify=df['label_idx'], random_state=42)
+    # Sort dataframe by timestamp to guarantee strict chronological order
+    df = df.sort_values(by='unix_timestamp').reset_index(drop=True)
     
-    train_dataset = SequenceDataset(train_df, seq_len=SEQ_LEN, transform=transform_pipeline)
-    val_dataset = SequenceDataset(val_df, seq_len=SEQ_LEN, transform=transform_pipeline)
+    # Create full dataset FIRST to preserve chronological sequences!
+    full_dataset = SequenceDataset(df, seq_len=SEQ_LEN, transform=transform_pipeline)
+    
+    # Split the resulting sequences
+    train_size = int(0.8 * len(full_dataset))
+    val_size = len(full_dataset) - train_size
+    train_dataset, val_dataset = torch.utils.data.random_split(
+        full_dataset, [train_size, val_size], generator=torch.Generator().manual_seed(42)
+    )
     
     train_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True)
     val_loader = DataLoader(val_dataset, batch_size=BATCH_SIZE, shuffle=False)
@@ -186,16 +196,18 @@ def train_model():
     
     model = MultimodalCNNLSTM(num_classes=len(label_to_idx)).to(DEVICE)
     
-    # Calculate balanced class weights to fix the "Healthy" bias
+    # Calculate balanced class weights
     class_weights = compute_class_weight(
         class_weight='balanced',
-        classes=np.unique(train_df['label_idx']),
-        y=train_df['label_idx']
+        classes=np.unique(df['label_idx']),
+        y=df['label_idx']
     )
     class_weights_tensor = torch.tensor(class_weights, dtype=torch.float32).to(DEVICE)
     
     criterion = nn.CrossEntropyLoss(weight=class_weights_tensor)
-    optimizer = optim.Adam(filter(lambda p: p.requires_grad, model.parameters()), lr=LEARNING_RATE)
+    
+    # Mild weight decay (1e-4) - enough to prevent overfitting, not enough to crush learning
+    optimizer = optim.Adam(filter(lambda p: p.requires_grad, model.parameters()), lr=LEARNING_RATE, weight_decay=1e-4)
     
     print(f"[INFO] Starting CNN-LSTM Training on {DEVICE} for {EPOCHS} epochs...")
     best_acc = 0.0
